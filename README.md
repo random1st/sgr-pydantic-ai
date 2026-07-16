@@ -299,6 +299,39 @@ and verification failures, but cannot establish general reliability. The arms
 also differ in wire protocol and history shape. Results must therefore be read
 per model, without pooling GGUF and MLX engines, and latency is diagnostic only.
 
+## Observed agenticity diagnostic — 2026-07-16
+
+Source commit `b739972adb9cb4e92085c387e4613e48466fd65b` was run from a
+clean tree. Each model was loaded alone with a 16,384-token context and
+`parallel=1`. The published diagnostic uses one repetition: three incident
+cases and twelve scored runs per model.
+
+| Model | Native SGR | Text-only SGR | PydanticAI tools | Upstream SGR |
+|---|---:|---:|---:|---:|
+| Meta Llama 3.1 8B Instruct, GGUF Q4_K_M | 0/3 | 0/3 | 0/3 | 0/3 |
+| Qwen3.5 9B, MLX 4bit, reasoning off | 0/3 | 0/3 | 0/3 | 0/3 |
+
+These are strict passes, not subjective grades. Partial progress did not count:
+Llama's conventional tool agent produced the exact terminal answer once but
+left the workspace wrong; Qwen's text SGR reached the correct state once but did
+not satisfy the terminal and verification contract. Qwen's conventional agent
+grounded two cases before writing, then exhausted its nine-call budget without a
+passing post-write check.
+
+The upstream failures were protocol-specific. On Llama, LM Studio rejected the
+generated grammar before any incident tool ran (`failed to parse grammar`). On
+Qwen, upstream SGR made some tool calls but all three runs ended when its
+structured response reached the shared 1,024-token output ceiling. The result
+does not rank the four approaches: no arm passed, and one repetition is not a
+reliability estimate. It does show that adding an SGR envelope did not rescue
+either compact model on this bounded task under equal budgets.
+
+- Llama: [summary](benchmarks/results/2026-07-16-agenticity-meta-llama-3.1-8b-instruct.md),
+  [full JSON traces](benchmarks/results/2026-07-16-agenticity-meta-llama-3.1-8b-instruct.json)
+- Qwen: [summary](benchmarks/results/2026-07-16-agenticity-qwen-qwen3.5-9b.md),
+  [full JSON traces](benchmarks/results/2026-07-16-agenticity-qwen-qwen3.5-9b.json)
+- [Russian article: design, scenario, results, and practical verdict](docs/ru/sgr-agenticity.md)
+
 ## Observed invoice compatibility smoke — 2026-07-16
 
 Source commit `98655b18a663402fd7c048be4f1fe372c14df724` was run from a
