@@ -233,6 +233,35 @@ uv run --extra upstream pydantic-sgr-bench \
 The upstream extra is optional for library use. If the upstream arm is selected
 without it, the CLI fails before running with an install hint.
 
+### Observed LM Studio run — 2026-07-16
+
+Source commit `98655b18a663402fd7c048be4f1fe372c14df724` was run from a
+clean tree with PydanticAI 2.11.0, SGR Agent Core 0.7.1, and LM Studio's
+`meta-llama-3.1-8b-instruct` GGUF Q4_K_M at an 8,192-token context.
+
+| Arm | Strict passes | Mean requests | Diagnostic mean latency |
+|---|---:|---:|---:|
+| `pydantic-sgr-native` | 0/3 | 4.00 | 6.07 s |
+| `pydantic-sgr-text` | 2/3 | 3.00 | 6.31 s |
+| `pydantic-react` | 3/3 | 4.00 | 2.93 s |
+| `upstream-sgr` | 3/3 | 4.00 | 9.49 s |
+
+[Read the generated summary](benchmarks/results/2026-07-16-llama-3.1-8b-smoke.md)
+or inspect the [raw source-traceable JSON](benchmarks/results/2026-07-16-llama-3.1-8b-smoke.json).
+
+The local native arm produced schema-valid transitions but made bad decisions:
+it repeated the calculator instead of finishing in one case, and in two cases
+skipped the tax lookup and used a fabricated zero rate. The strict oracle caught
+both the missing evidence and the wrong answer. The text arm completed two full
+plain-JSON runs; in the remaining case the first model response was not
+actionable text, and the zero-retry policy failed closed before any tool ran.
+
+This run therefore falsifies the claim that wrapping this 8B model in the local
+SGR schema automatically improves it. The conventional PydanticAI tool agent was
+the most reliable and had the lowest diagnostic latency here. Upstream also
+passed every case, but its schema/history differ and it ran last, so this harness
+cannot attribute the difference to “SGR” or compare latency causally.
+
 ### Interpreting a result
 
 The checked-in artifact is added only after running from a clean source commit.

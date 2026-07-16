@@ -1,0 +1,1907 @@
+{
+  "metadata": {
+    "timestamp": "2026-07-16T18:25:57.035938+00:00",
+    "base_url": "http://127.0.0.1:1234/v1",
+    "model": "meta-llama-3.1-8b-instruct",
+    "model_metadata_before": {
+      "type": "llm",
+      "publisher": "lmstudio-community",
+      "key": "meta-llama-3.1-8b-instruct",
+      "display_name": "Meta Llama 3.1 8B Instruct",
+      "architecture": "llama",
+      "quantization": {
+        "name": "Q4_K_M",
+        "bits_per_weight": 4
+      },
+      "size_bytes": 4920739168,
+      "params_string": "8B",
+      "loaded_instances": [
+        {
+          "id": "meta-llama-3.1-8b-instruct",
+          "config": {
+            "context_length": 8192,
+            "eval_batch_size": 512,
+            "parallel": 4,
+            "flash_attention": true,
+            "offload_kv_cache_to_gpu": true
+          }
+        }
+      ],
+      "max_context_length": 131072,
+      "format": "gguf",
+      "capabilities": {
+        "vision": false,
+        "trained_for_tool_use": true
+      },
+      "description": null
+    },
+    "model_metadata_after": {
+      "type": "llm",
+      "publisher": "lmstudio-community",
+      "key": "meta-llama-3.1-8b-instruct",
+      "display_name": "Meta Llama 3.1 8B Instruct",
+      "architecture": "llama",
+      "quantization": {
+        "name": "Q4_K_M",
+        "bits_per_weight": 4
+      },
+      "size_bytes": 4920739168,
+      "params_string": "8B",
+      "loaded_instances": [
+        {
+          "id": "meta-llama-3.1-8b-instruct",
+          "config": {
+            "context_length": 8192,
+            "eval_batch_size": 512,
+            "parallel": 4,
+            "flash_attention": true,
+            "offload_kv_cache_to_gpu": true
+          }
+        }
+      ],
+      "max_context_length": 131072,
+      "format": "gguf",
+      "capabilities": {
+        "vision": false,
+        "trained_for_tool_use": true
+      },
+      "description": null
+    },
+    "arms": [
+      "pydantic-sgr-native",
+      "pydantic-sgr-text",
+      "pydantic-react",
+      "upstream-sgr"
+    ],
+    "python_version": "3.13.5",
+    "pydantic_ai_version": "2.11.0",
+    "sgr_agent_core_version": "0.7.1",
+    "fixture_sha256": "6119ba50efae35034d56b34ac111f7fc952e72260bb19929429dfec6f411795e",
+    "source": {
+      "git_revision": "98655b18a663402fd7c048be4f1fe372c14df724",
+      "git_dirty": false,
+      "source_tree_sha256": "25e40c3423486615589e68d03f0a78b4e6d2366477e78510b3c5e9874b5fe5f3"
+    },
+    "temperature": 0,
+    "seed": 7,
+    "max_output_tokens": 512,
+    "max_action_tool_calls": 3,
+    "max_model_requests": 4,
+    "output_retries": 0,
+    "outer_arm_timeout_seconds": 60.0,
+    "notes": [
+      "PydanticAI arm order rotates by case; upstream SGRAgent runs last.",
+      "Each arm has a native LM Studio loaded-model preflight.",
+      "No transport retry is allowed.",
+      "Upstream token usage is null because SGRAgent 0.7.1 discards completion usage.",
+      "The upstream adapter suppresses its per-run raw disk log; execution loop and tool selection are unchanged.",
+      "Latency is diagnostic only because upstream runs last and position is confounded.",
+      "The local NextStep schema is not an exact mirror of upstream SGRAgent; no causal framework claim is valid."
+    ]
+  },
+  "cases": [
+    {
+      "id": "invoice_alpha",
+      "prompt": "Use tools only. Retrieve exact keys price:AX-17 and tax:R-PT9, then call calculate_total for quantity 3. Return exactly FINAL_EUR=<amount with two decimals>.",
+      "expected_answer": "FINAL_EUR=64.21",
+      "quantity": 3,
+      "price_key": "price:AX-17",
+      "tax_key": "tax:R-PT9"
+    },
+    {
+      "id": "invoice_beta",
+      "prompt": "Use tools only. Retrieve exact keys price:BZ-04 and tax:R-NO2, then call calculate_total for quantity 7. Return exactly FINAL_EUR=<amount with two decimals>.",
+      "expected_answer": "FINAL_EUR=67.22",
+      "quantity": 7,
+      "price_key": "price:BZ-04",
+      "tax_key": "tax:R-NO2"
+    },
+    {
+      "id": "invoice_gamma",
+      "prompt": "Use tools only. Retrieve exact keys price:CK-91 and tax:R-ZE7, then call calculate_total for quantity 2. Return exactly FINAL_EUR=<amount with two decimals>.",
+      "expected_answer": "FINAL_EUR=67.08",
+      "quantity": 2,
+      "price_key": "price:CK-91",
+      "tax_key": "tax:R-ZE7"
+    }
+  ],
+  "summary": {
+    "pydantic-sgr-native": {
+      "passed": 0,
+      "total": 3,
+      "attempted": 3,
+      "pass_rate": 0.0,
+      "mean_latency_seconds": 6.073681458326367,
+      "mean_requests": 4.0,
+      "request_samples": 3,
+      "quality_failures": 3,
+      "terminal_failures": 2,
+      "errors": 0,
+      "infrastructure_errors": 0,
+      "status_counts": {
+        "max_tool_calls": 2,
+        "finished": 1
+      }
+    },
+    "pydantic-sgr-text": {
+      "passed": 2,
+      "total": 3,
+      "attempted": 3,
+      "pass_rate": 0.6666666666666666,
+      "mean_latency_seconds": 6.307771875008863,
+      "mean_requests": 3.0,
+      "request_samples": 3,
+      "quality_failures": 1,
+      "terminal_failures": 1,
+      "errors": 1,
+      "infrastructure_errors": 0,
+      "status_counts": {
+        "finished": 2,
+        "error": 1
+      }
+    },
+    "pydantic-react": {
+      "passed": 3,
+      "total": 3,
+      "attempted": 3,
+      "pass_rate": 1.0,
+      "mean_latency_seconds": 2.927197986001071,
+      "mean_requests": 4.0,
+      "request_samples": 3,
+      "quality_failures": 0,
+      "terminal_failures": 0,
+      "errors": 0,
+      "infrastructure_errors": 0,
+      "status_counts": {
+        "finished": 3
+      }
+    },
+    "upstream-sgr": {
+      "passed": 3,
+      "total": 3,
+      "attempted": 3,
+      "pass_rate": 1.0,
+      "mean_latency_seconds": 9.485295375333711,
+      "mean_requests": 4.0,
+      "request_samples": 3,
+      "quality_failures": 0,
+      "terminal_failures": 0,
+      "errors": 0,
+      "infrastructure_errors": 0,
+      "status_counts": {
+        "completed": 3
+      }
+    }
+  },
+  "results": [
+    {
+      "case_id": "invoice_alpha",
+      "arm": "pydantic-sgr-native",
+      "status": "max_tool_calls",
+      "answer": null,
+      "score": {
+        "passed": false,
+        "answer_match": false,
+        "required_tools_used": true,
+        "detail": "answer=''; tools=['lookup', 'lookup', 'calculate_total']"
+      },
+      "latency_seconds": 6.005838832992595,
+      "requests": 4,
+      "usage": {
+        "input_tokens": 1117,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 293,
+        "input_audio_tokens": 0,
+        "cache_audio_read_tokens": 0,
+        "output_audio_tokens": 0,
+        "requests": 4,
+        "tool_calls": 0,
+        "details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "tool_calls": [
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "price:AX-17"
+          },
+          "result": "{\"key\":\"price:AX-17\",\"value\":\"17.40\"}"
+        },
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "tax:R-PT9"
+          },
+          "result": "{\"key\":\"tax:R-PT9\",\"value\":\"0.23\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 3,
+            "unit_price": "17.4",
+            "tax_rate": "0.23"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"64.21\"}"
+        }
+      ],
+      "run": {
+        "status": "max_tool_calls",
+        "answer": null,
+        "requested_mode": "native",
+        "effective_mode": "native",
+        "fallback_reason": null,
+        "iterations": 4,
+        "tool_calls": 3,
+        "trace": [
+          {
+            "iteration": 1,
+            "protocol_mode": "native",
+            "decision": "lookup",
+            "evidence": [
+              "price:AX-17",
+              "tax:R-PT9"
+            ],
+            "remaining_steps": 2,
+            "action": "lookup",
+            "action_input": {
+              "key": "price:AX-17"
+            },
+            "executed": true,
+            "observation": "{\"key\":\"price:AX-17\",\"value\":\"17.40\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 169,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 84,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 2,
+            "protocol_mode": "native",
+            "decision": "lookup",
+            "evidence": [
+              "price:AX-17=17.40"
+            ],
+            "remaining_steps": 2,
+            "action": "lookup",
+            "action_input": {
+              "key": "tax:R-PT9"
+            },
+            "executed": true,
+            "observation": "{\"key\":\"tax:R-PT9\",\"value\":\"0.23\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 240,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 55,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 3,
+            "protocol_mode": "native",
+            "decision": "calculate_total",
+            "evidence": [
+              "price:AX-17=17.40",
+              "tax:R-PT9=0.23",
+              "quantity=3"
+            ],
+            "remaining_steps": 1,
+            "action": "calculate_total",
+            "action_input": {
+              "quantity": 3,
+              "unit_price": "17.4",
+              "tax_rate": "0.23"
+            },
+            "executed": true,
+            "observation": "{\"currency\":\"EUR\",\"total\":\"64.21\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 313,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 86,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 4,
+            "protocol_mode": "native",
+            "decision": "finish",
+            "evidence": [
+              "FINAL_EUR=64.21"
+            ],
+            "remaining_steps": 0,
+            "action": "calculate_total",
+            "action_input": {
+              "quantity": 3,
+              "unit_price": "17.4",
+              "tax_rate": "0.23"
+            },
+            "executed": false,
+            "observation": null,
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 395,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 68,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 1117,
+          "cache_write_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 293,
+          "input_audio_tokens": 0,
+          "cache_audio_read_tokens": 0,
+          "output_audio_tokens": 0,
+          "requests": 4,
+          "tool_calls": 0,
+          "details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "error": null
+      },
+      "error": null,
+      "preflight": {
+        "ok": true,
+        "error": null,
+        "loaded_instance_ids": [
+          "meta-llama-3.1-8b-instruct"
+        ]
+      }
+    },
+    {
+      "case_id": "invoice_alpha",
+      "arm": "pydantic-sgr-text",
+      "status": "finished",
+      "answer": "FINAL_EUR=64.21",
+      "score": {
+        "passed": true,
+        "answer_match": true,
+        "required_tools_used": true,
+        "detail": "ok"
+      },
+      "latency_seconds": 4.685577333002584,
+      "requests": 4,
+      "usage": {
+        "input_tokens": 4459,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 244,
+        "input_audio_tokens": 0,
+        "cache_audio_read_tokens": 0,
+        "output_audio_tokens": 0,
+        "requests": 4,
+        "tool_calls": 0,
+        "details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "tool_calls": [
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "price:AX-17"
+          },
+          "result": "{\"key\":\"price:AX-17\",\"value\":\"17.40\"}"
+        },
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "tax:R-PT9"
+          },
+          "result": "{\"key\":\"tax:R-PT9\",\"value\":\"0.23\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 3,
+            "unit_price": "17.40",
+            "tax_rate": "0.23"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"64.21\"}"
+        }
+      ],
+      "run": {
+        "status": "finished",
+        "answer": "FINAL_EUR=64.21",
+        "requested_mode": "text",
+        "effective_mode": "text",
+        "fallback_reason": null,
+        "iterations": 4,
+        "tool_calls": 3,
+        "trace": [
+          {
+            "iteration": 1,
+            "protocol_mode": "text",
+            "decision": "Calculate total of AX-17 and R-PT9",
+            "evidence": [
+              "price is stored under key price:AX-17",
+              "tax rate is stored under key tax:R-PT9"
+            ],
+            "remaining_steps": 2,
+            "action": "lookup",
+            "action_input": {
+              "key": "price:AX-17"
+            },
+            "executed": true,
+            "observation": "{\"key\":\"price:AX-17\",\"value\":\"17.40\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 912,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 65,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 2,
+            "protocol_mode": "text",
+            "decision": "Calculate total of AX-17 and R-PT9",
+            "evidence": [
+              "price is stored under key price:AX-17",
+              "tax rate is stored under key tax:R-PT9"
+            ],
+            "remaining_steps": 2,
+            "action": "lookup",
+            "action_input": {
+              "key": "tax:R-PT9"
+            },
+            "executed": true,
+            "observation": "{\"key\":\"tax:R-PT9\",\"value\":\"0.23\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 1046,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 66,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 3,
+            "protocol_mode": "text",
+            "decision": "Calculate total of AX-17 and R-PT9 using quantity 3",
+            "evidence": [
+              "price is 17.40",
+              "tax rate is 0.23"
+            ],
+            "remaining_steps": 1,
+            "action": "calculate_total",
+            "action_input": {
+              "quantity": 3,
+              "unit_price": "17.40",
+              "tax_rate": "0.23"
+            },
+            "executed": true,
+            "observation": "{\"currency\":\"EUR\",\"total\":\"64.21\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 1182,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 71,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 4,
+            "protocol_mode": "text",
+            "decision": "Final answer for total in EUR",
+            "evidence": [
+              "total is 64.21"
+            ],
+            "remaining_steps": 0,
+            "action": "finish",
+            "action_input": {
+              "answer": "FINAL_EUR=64.21"
+            },
+            "executed": true,
+            "observation": null,
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 1319,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 42,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 4459,
+          "cache_write_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 244,
+          "input_audio_tokens": 0,
+          "cache_audio_read_tokens": 0,
+          "output_audio_tokens": 0,
+          "requests": 4,
+          "tool_calls": 0,
+          "details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "error": null
+      },
+      "error": null,
+      "preflight": {
+        "ok": true,
+        "error": null,
+        "loaded_instance_ids": [
+          "meta-llama-3.1-8b-instruct"
+        ]
+      }
+    },
+    {
+      "case_id": "invoice_alpha",
+      "arm": "pydantic-react",
+      "status": "finished",
+      "answer": "FINAL_EUR=64.21",
+      "score": {
+        "passed": true,
+        "answer_match": true,
+        "required_tools_used": true,
+        "detail": "ok"
+      },
+      "latency_seconds": 2.939694625005359,
+      "requests": 4,
+      "usage": {
+        "input_tokens": 2897,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 139,
+        "input_audio_tokens": 0,
+        "cache_audio_read_tokens": 0,
+        "output_audio_tokens": 0,
+        "details": {
+          "reasoning_tokens": 0
+        },
+        "requests": 4,
+        "tool_calls": 3
+      },
+      "tool_calls": [
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "price:AX-17"
+          },
+          "result": "{\"key\":\"price:AX-17\",\"value\":\"17.40\"}"
+        },
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "tax:R-PT9"
+          },
+          "result": "{\"key\":\"tax:R-PT9\",\"value\":\"0.23\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 3,
+            "unit_price": "17.40",
+            "tax_rate": "0.23"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"64.21\"}"
+        }
+      ],
+      "run": {
+        "answer": "FINAL_EUR=64.21",
+        "latency_seconds": 2.9383187080093194,
+        "usage": {
+          "input_tokens": 2897,
+          "cache_write_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 139,
+          "input_audio_tokens": 0,
+          "cache_audio_read_tokens": 0,
+          "output_audio_tokens": 0,
+          "details": {
+            "reasoning_tokens": 0
+          },
+          "requests": 4,
+          "tool_calls": 3
+        },
+        "calls": [
+          {
+            "name": "lookup",
+            "arguments": {
+              "key": "price:AX-17"
+            },
+            "result": "{\"key\":\"price:AX-17\",\"value\":\"17.40\"}"
+          },
+          {
+            "name": "lookup",
+            "arguments": {
+              "key": "tax:R-PT9"
+            },
+            "result": "{\"key\":\"tax:R-PT9\",\"value\":\"0.23\"}"
+          },
+          {
+            "name": "calculate_total",
+            "arguments": {
+              "quantity": 3,
+              "unit_price": "17.40",
+              "tax_rate": "0.23"
+            },
+            "result": "{\"currency\":\"EUR\",\"total\":\"64.21\"}"
+          }
+        ]
+      },
+      "error": null,
+      "preflight": {
+        "ok": true,
+        "error": null,
+        "loaded_instance_ids": [
+          "meta-llama-3.1-8b-instruct"
+        ]
+      }
+    },
+    {
+      "case_id": "invoice_beta",
+      "arm": "pydantic-sgr-text",
+      "status": "error",
+      "answer": null,
+      "score": {
+        "passed": false,
+        "answer_match": false,
+        "required_tools_used": false,
+        "detail": "answer=''; tools=[]"
+      },
+      "latency_seconds": 9.310340167023242,
+      "requests": 1,
+      "usage": {
+        "input_tokens": 912,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 512,
+        "input_audio_tokens": 0,
+        "cache_audio_read_tokens": 0,
+        "output_audio_tokens": 0,
+        "requests": 1,
+        "tool_calls": 0,
+        "details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "tool_calls": [],
+      "run": {
+        "status": "error",
+        "answer": null,
+        "requested_mode": "text",
+        "effective_mode": "text",
+        "fallback_reason": null,
+        "iterations": 0,
+        "tool_calls": 0,
+        "trace": [],
+        "usage": {
+          "input_tokens": 912,
+          "cache_write_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 512,
+          "input_audio_tokens": 0,
+          "cache_audio_read_tokens": 0,
+          "output_audio_tokens": 0,
+          "requests": 1,
+          "tool_calls": 0,
+          "details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "error": "UnexpectedModelBehavior: Exceeded maximum output retries (0)"
+      },
+      "error": "UnexpectedModelBehavior: Exceeded maximum output retries (0)",
+      "preflight": {
+        "ok": true,
+        "error": null,
+        "loaded_instance_ids": [
+          "meta-llama-3.1-8b-instruct"
+        ]
+      }
+    },
+    {
+      "case_id": "invoice_beta",
+      "arm": "pydantic-react",
+      "status": "finished",
+      "answer": "FINAL_EUR=67.22",
+      "score": {
+        "passed": true,
+        "answer_match": true,
+        "required_tools_used": true,
+        "detail": "ok"
+      },
+      "latency_seconds": 2.9222312080091797,
+      "requests": 4,
+      "usage": {
+        "input_tokens": 2897,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 137,
+        "input_audio_tokens": 0,
+        "cache_audio_read_tokens": 0,
+        "output_audio_tokens": 0,
+        "details": {
+          "reasoning_tokens": 0
+        },
+        "requests": 4,
+        "tool_calls": 3
+      },
+      "tool_calls": [
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "price:BZ-04"
+          },
+          "result": "{\"key\":\"price:BZ-04\",\"value\":\"8.35\"}"
+        },
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "tax:R-NO2"
+          },
+          "result": "{\"key\":\"tax:R-NO2\",\"value\":\"0.15\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 7,
+            "unit_price": "8.35",
+            "tax_rate": "0.15"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"67.22\"}"
+        }
+      ],
+      "run": {
+        "answer": "FINAL_EUR=67.22",
+        "latency_seconds": 2.920585958985612,
+        "usage": {
+          "input_tokens": 2897,
+          "cache_write_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 137,
+          "input_audio_tokens": 0,
+          "cache_audio_read_tokens": 0,
+          "output_audio_tokens": 0,
+          "details": {
+            "reasoning_tokens": 0
+          },
+          "requests": 4,
+          "tool_calls": 3
+        },
+        "calls": [
+          {
+            "name": "lookup",
+            "arguments": {
+              "key": "price:BZ-04"
+            },
+            "result": "{\"key\":\"price:BZ-04\",\"value\":\"8.35\"}"
+          },
+          {
+            "name": "lookup",
+            "arguments": {
+              "key": "tax:R-NO2"
+            },
+            "result": "{\"key\":\"tax:R-NO2\",\"value\":\"0.15\"}"
+          },
+          {
+            "name": "calculate_total",
+            "arguments": {
+              "quantity": 7,
+              "unit_price": "8.35",
+              "tax_rate": "0.15"
+            },
+            "result": "{\"currency\":\"EUR\",\"total\":\"67.22\"}"
+          }
+        ]
+      },
+      "error": null,
+      "preflight": {
+        "ok": true,
+        "error": null,
+        "loaded_instance_ids": [
+          "meta-llama-3.1-8b-instruct"
+        ]
+      }
+    },
+    {
+      "case_id": "invoice_beta",
+      "arm": "pydantic-sgr-native",
+      "status": "max_tool_calls",
+      "answer": null,
+      "score": {
+        "passed": false,
+        "answer_match": false,
+        "required_tools_used": false,
+        "detail": "answer=''; tools=['lookup', 'calculate_total', 'calculate_total']"
+      },
+      "latency_seconds": 5.934111084003234,
+      "requests": 4,
+      "usage": {
+        "input_tokens": 1129,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 262,
+        "input_audio_tokens": 0,
+        "cache_audio_read_tokens": 0,
+        "output_audio_tokens": 0,
+        "requests": 4,
+        "tool_calls": 0,
+        "details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "tool_calls": [
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "price:BZ-04"
+          },
+          "result": "{\"key\":\"price:BZ-04\",\"value\":\"8.35\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 7,
+            "unit_price": "8.35",
+            "tax_rate": "0"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"58.45\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 7,
+            "unit_price": "8.35",
+            "tax_rate": "0"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"58.45\"}"
+        }
+      ],
+      "run": {
+        "status": "max_tool_calls",
+        "answer": null,
+        "requested_mode": "native",
+        "effective_mode": "native",
+        "fallback_reason": null,
+        "iterations": 4,
+        "tool_calls": 3,
+        "trace": [
+          {
+            "iteration": 1,
+            "protocol_mode": "native",
+            "decision": "lookup",
+            "evidence": [
+              "price:BZ-04",
+              "tax:R-NO2"
+            ],
+            "remaining_steps": 3,
+            "action": "lookup",
+            "action_input": {
+              "key": "price:BZ-04"
+            },
+            "executed": true,
+            "observation": "{\"key\":\"price:BZ-04\",\"value\":\"8.35\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 169,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 69,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 2,
+            "protocol_mode": "native",
+            "decision": "lookup",
+            "evidence": [
+              "quantity=7"
+            ],
+            "remaining_steps": 2,
+            "action": "calculate_total",
+            "action_input": {
+              "quantity": 7,
+              "unit_price": "8.35",
+              "tax_rate": "0"
+            },
+            "executed": true,
+            "observation": "{\"currency\":\"EUR\",\"total\":\"58.45\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 240,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 61,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 3,
+            "protocol_mode": "native",
+            "decision": "finish",
+            "evidence": [
+              "FINAL_EUR=58.45"
+            ],
+            "remaining_steps": 0,
+            "action": "calculate_total",
+            "action_input": {
+              "quantity": 7,
+              "unit_price": "8.35",
+              "tax_rate": "0"
+            },
+            "executed": true,
+            "observation": "{\"currency\":\"EUR\",\"total\":\"58.45\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 320,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 66,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 4,
+            "protocol_mode": "native",
+            "decision": "finish",
+            "evidence": [
+              "FINAL_EUR=58.45"
+            ],
+            "remaining_steps": 0,
+            "action": "calculate_total",
+            "action_input": {
+              "quantity": 7,
+              "unit_price": "8.35",
+              "tax_rate": "0"
+            },
+            "executed": false,
+            "observation": null,
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 400,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 66,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 1129,
+          "cache_write_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 262,
+          "input_audio_tokens": 0,
+          "cache_audio_read_tokens": 0,
+          "output_audio_tokens": 0,
+          "requests": 4,
+          "tool_calls": 0,
+          "details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "error": null
+      },
+      "error": null,
+      "preflight": {
+        "ok": true,
+        "error": null,
+        "loaded_instance_ids": [
+          "meta-llama-3.1-8b-instruct"
+        ]
+      }
+    },
+    {
+      "case_id": "invoice_gamma",
+      "arm": "pydantic-react",
+      "status": "finished",
+      "answer": "FINAL_EUR=67.08",
+      "score": {
+        "passed": true,
+        "answer_match": true,
+        "required_tools_used": true,
+        "detail": "ok"
+      },
+      "latency_seconds": 2.919668124988675,
+      "requests": 4,
+      "usage": {
+        "input_tokens": 2897,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 139,
+        "input_audio_tokens": 0,
+        "cache_audio_read_tokens": 0,
+        "output_audio_tokens": 0,
+        "details": {
+          "reasoning_tokens": 0
+        },
+        "requests": 4,
+        "tool_calls": 3
+      },
+      "tool_calls": [
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "price:CK-91"
+          },
+          "result": "{\"key\":\"price:CK-91\",\"value\":\"31.20\"}"
+        },
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "tax:R-ZE7"
+          },
+          "result": "{\"key\":\"tax:R-ZE7\",\"value\":\"0.075\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 2,
+            "unit_price": "31.20",
+            "tax_rate": "0.075"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"67.08\"}"
+        }
+      ],
+      "run": {
+        "answer": "FINAL_EUR=67.08",
+        "latency_seconds": 2.9185229589929804,
+        "usage": {
+          "input_tokens": 2897,
+          "cache_write_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 139,
+          "input_audio_tokens": 0,
+          "cache_audio_read_tokens": 0,
+          "output_audio_tokens": 0,
+          "details": {
+            "reasoning_tokens": 0
+          },
+          "requests": 4,
+          "tool_calls": 3
+        },
+        "calls": [
+          {
+            "name": "lookup",
+            "arguments": {
+              "key": "price:CK-91"
+            },
+            "result": "{\"key\":\"price:CK-91\",\"value\":\"31.20\"}"
+          },
+          {
+            "name": "lookup",
+            "arguments": {
+              "key": "tax:R-ZE7"
+            },
+            "result": "{\"key\":\"tax:R-ZE7\",\"value\":\"0.075\"}"
+          },
+          {
+            "name": "calculate_total",
+            "arguments": {
+              "quantity": 2,
+              "unit_price": "31.20",
+              "tax_rate": "0.075"
+            },
+            "result": "{\"currency\":\"EUR\",\"total\":\"67.08\"}"
+          }
+        ]
+      },
+      "error": null,
+      "preflight": {
+        "ok": true,
+        "error": null,
+        "loaded_instance_ids": [
+          "meta-llama-3.1-8b-instruct"
+        ]
+      }
+    },
+    {
+      "case_id": "invoice_gamma",
+      "arm": "pydantic-sgr-native",
+      "status": "finished",
+      "answer": "FINAL_EUR=62.40",
+      "score": {
+        "passed": false,
+        "answer_match": false,
+        "required_tools_used": false,
+        "detail": "answer='FINAL_EUR=62.40'; tools=['lookup', 'calculate_total', 'calculate_total']"
+      },
+      "latency_seconds": 6.281094457983272,
+      "requests": 4,
+      "usage": {
+        "input_tokens": 1129,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 278,
+        "input_audio_tokens": 0,
+        "cache_audio_read_tokens": 0,
+        "output_audio_tokens": 0,
+        "requests": 4,
+        "tool_calls": 0,
+        "details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "tool_calls": [
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "price:CK-91"
+          },
+          "result": "{\"key\":\"price:CK-91\",\"value\":\"31.20\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 2,
+            "unit_price": "31.20",
+            "tax_rate": "0"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"62.40\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 2,
+            "unit_price": "31.20",
+            "tax_rate": "0"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"62.40\"}"
+        }
+      ],
+      "run": {
+        "status": "finished",
+        "answer": "FINAL_EUR=62.40",
+        "requested_mode": "native",
+        "effective_mode": "native",
+        "fallback_reason": null,
+        "iterations": 4,
+        "tool_calls": 3,
+        "trace": [
+          {
+            "iteration": 1,
+            "protocol_mode": "native",
+            "decision": "lookup",
+            "evidence": [
+              "price:CK-91",
+              "tax:R-ZE7"
+            ],
+            "remaining_steps": 2,
+            "action": "lookup",
+            "action_input": {
+              "key": "price:CK-91"
+            },
+            "executed": true,
+            "observation": "{\"key\":\"price:CK-91\",\"value\":\"31.20\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 169,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 82,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 2,
+            "protocol_mode": "native",
+            "decision": "lookup",
+            "evidence": [
+              "quantity=2"
+            ],
+            "remaining_steps": 3,
+            "action": "calculate_total",
+            "action_input": {
+              "quantity": 2,
+              "unit_price": "31.20",
+              "tax_rate": "0"
+            },
+            "executed": true,
+            "observation": "{\"currency\":\"EUR\",\"total\":\"62.40\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 240,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 61,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 3,
+            "protocol_mode": "native",
+            "decision": "finish",
+            "evidence": [
+              "FINAL_EUR=62.40"
+            ],
+            "remaining_steps": 0,
+            "action": "calculate_total",
+            "action_input": {
+              "quantity": 2,
+              "unit_price": "31.20",
+              "tax_rate": "0"
+            },
+            "executed": true,
+            "observation": "{\"currency\":\"EUR\",\"total\":\"62.40\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 320,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 66,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 4,
+            "protocol_mode": "native",
+            "decision": "FINAL_EUR=62.40",
+            "evidence": [
+              "price:CK-91=31.20",
+              "tax:R-ZE7=0"
+            ],
+            "remaining_steps": 0,
+            "action": "finish",
+            "action_input": {
+              "answer": "FINAL_EUR=62.40"
+            },
+            "executed": true,
+            "observation": null,
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 400,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 69,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 1129,
+          "cache_write_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 278,
+          "input_audio_tokens": 0,
+          "cache_audio_read_tokens": 0,
+          "output_audio_tokens": 0,
+          "requests": 4,
+          "tool_calls": 0,
+          "details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "error": null
+      },
+      "error": null,
+      "preflight": {
+        "ok": true,
+        "error": null,
+        "loaded_instance_ids": [
+          "meta-llama-3.1-8b-instruct"
+        ]
+      }
+    },
+    {
+      "case_id": "invoice_gamma",
+      "arm": "pydantic-sgr-text",
+      "status": "finished",
+      "answer": "FINAL_EUR=67.08",
+      "score": {
+        "passed": true,
+        "answer_match": true,
+        "required_tools_used": true,
+        "detail": "ok"
+      },
+      "latency_seconds": 4.927398125000764,
+      "requests": 4,
+      "usage": {
+        "input_tokens": 4434,
+        "cache_write_tokens": 0,
+        "cache_read_tokens": 0,
+        "output_tokens": 240,
+        "input_audio_tokens": 0,
+        "cache_audio_read_tokens": 0,
+        "output_audio_tokens": 0,
+        "requests": 4,
+        "tool_calls": 0,
+        "details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "tool_calls": [
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "price:CK-91"
+          },
+          "result": "{\"key\":\"price:CK-91\",\"value\":\"31.20\"}"
+        },
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "tax:R-ZE7"
+          },
+          "result": "{\"key\":\"tax:R-ZE7\",\"value\":\"0.075\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 2,
+            "unit_price": "31.20",
+            "tax_rate": "0.075"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"67.08\"}"
+        }
+      ],
+      "run": {
+        "status": "finished",
+        "answer": "FINAL_EUR=67.08",
+        "requested_mode": "text",
+        "effective_mode": "text",
+        "fallback_reason": null,
+        "iterations": 4,
+        "tool_calls": 3,
+        "trace": [
+          {
+            "iteration": 1,
+            "protocol_mode": "text",
+            "decision": "Calculate total cost using retrieved prices and tax rate.",
+            "evidence": [
+              "Retrieved price CK-91.",
+              "Retrieved tax rate R-ZE7."
+            ],
+            "remaining_steps": 2,
+            "action": "lookup",
+            "action_input": {
+              "key": "price:CK-91"
+            },
+            "executed": true,
+            "observation": "{\"key\":\"price:CK-91\",\"value\":\"31.20\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 912,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 60,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 2,
+            "protocol_mode": "text",
+            "decision": "Calculate total cost using retrieved prices and tax rate.",
+            "evidence": [
+              "Retrieved price CK-91.",
+              "Retrieved tax rate R-ZE7."
+            ],
+            "remaining_steps": 1,
+            "action": "lookup",
+            "action_input": {
+              "key": "tax:R-ZE7"
+            },
+            "executed": true,
+            "observation": "{\"key\":\"tax:R-ZE7\",\"value\":\"0.075\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 1041,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 61,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 3,
+            "protocol_mode": "text",
+            "decision": "Calculate total cost using retrieved prices and tax rate.",
+            "evidence": [
+              "Retrieved price CK-91.",
+              "Retrieved tax rate R-ZE7."
+            ],
+            "remaining_steps": 1,
+            "action": "calculate_total",
+            "action_input": {
+              "quantity": 2,
+              "unit_price": "31.20",
+              "tax_rate": "0.075"
+            },
+            "executed": true,
+            "observation": "{\"currency\":\"EUR\",\"total\":\"67.08\"}",
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 1172,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 71,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          },
+          {
+            "iteration": 4,
+            "protocol_mode": "text",
+            "decision": "Final answer after calculating total cost.",
+            "evidence": [
+              "Total EUR amount is 67.08."
+            ],
+            "remaining_steps": 0,
+            "action": "finish",
+            "action_input": {
+              "answer": "FINAL_EUR=67.08"
+            },
+            "executed": true,
+            "observation": null,
+            "observation_truncated": false,
+            "tool_error": null,
+            "usage": {
+              "input_tokens": 1309,
+              "cache_write_tokens": 0,
+              "cache_read_tokens": 0,
+              "output_tokens": 48,
+              "input_audio_tokens": 0,
+              "cache_audio_read_tokens": 0,
+              "output_audio_tokens": 0,
+              "requests": 1,
+              "tool_calls": 0,
+              "details": {
+                "reasoning_tokens": 0
+              }
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 4434,
+          "cache_write_tokens": 0,
+          "cache_read_tokens": 0,
+          "output_tokens": 240,
+          "input_audio_tokens": 0,
+          "cache_audio_read_tokens": 0,
+          "output_audio_tokens": 0,
+          "requests": 4,
+          "tool_calls": 0,
+          "details": {
+            "reasoning_tokens": 0
+          }
+        },
+        "error": null
+      },
+      "error": null,
+      "preflight": {
+        "ok": true,
+        "error": null,
+        "loaded_instance_ids": [
+          "meta-llama-3.1-8b-instruct"
+        ]
+      }
+    },
+    {
+      "case_id": "invoice_alpha",
+      "arm": "upstream-sgr",
+      "status": "completed",
+      "answer": "FINAL_EUR=64.21",
+      "score": {
+        "passed": true,
+        "answer_match": true,
+        "required_tools_used": true,
+        "detail": "ok"
+      },
+      "latency_seconds": 9.16096983398893,
+      "requests": 4,
+      "usage": null,
+      "tool_calls": [
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "price:AX-17"
+          },
+          "result": "{\"key\":\"price:AX-17\",\"value\":\"17.40\"}"
+        },
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "tax:R-PT9"
+          },
+          "result": "{\"key\":\"tax:R-PT9\",\"value\":\"0.23\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 3,
+            "unit_price": "17.40",
+            "tax_rate": "0.23"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"64.21\"}"
+        }
+      ],
+      "run": {
+        "upstream_version": "0.7.1",
+        "answer": "FINAL_EUR=64.21",
+        "status": "completed",
+        "latency_seconds": 9.103709459013771,
+        "requests": 4,
+        "usage": null,
+        "calls": [
+          {
+            "name": "lookup",
+            "arguments": {
+              "key": "price:AX-17"
+            },
+            "result": "{\"key\":\"price:AX-17\",\"value\":\"17.40\"}"
+          },
+          {
+            "name": "lookup",
+            "arguments": {
+              "key": "tax:R-PT9"
+            },
+            "result": "{\"key\":\"tax:R-PT9\",\"value\":\"0.23\"}"
+          },
+          {
+            "name": "calculate_total",
+            "arguments": {
+              "quantity": 3,
+              "unit_price": "17.40",
+              "tax_rate": "0.23"
+            },
+            "result": "{\"currency\":\"EUR\",\"total\":\"64.21\"}"
+          }
+        ],
+        "error": null
+      },
+      "error": null,
+      "preflight": {
+        "ok": true,
+        "error": null,
+        "loaded_instance_ids": [
+          "meta-llama-3.1-8b-instruct"
+        ]
+      }
+    },
+    {
+      "case_id": "invoice_beta",
+      "arm": "upstream-sgr",
+      "status": "completed",
+      "answer": "FINAL_EUR=67.22",
+      "score": {
+        "passed": true,
+        "answer_match": true,
+        "required_tools_used": true,
+        "detail": "ok"
+      },
+      "latency_seconds": 10.030942999990657,
+      "requests": 4,
+      "usage": null,
+      "tool_calls": [
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "price:BZ-04"
+          },
+          "result": "{\"key\":\"price:BZ-04\",\"value\":\"8.35\"}"
+        },
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "tax:R-NO2"
+          },
+          "result": "{\"key\":\"tax:R-NO2\",\"value\":\"0.15\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 7,
+            "unit_price": "8.35",
+            "tax_rate": "0.15"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"67.22\"}"
+        }
+      ],
+      "run": {
+        "upstream_version": "0.7.1",
+        "answer": "FINAL_EUR=67.22",
+        "status": "completed",
+        "latency_seconds": 10.018640416994458,
+        "requests": 4,
+        "usage": null,
+        "calls": [
+          {
+            "name": "lookup",
+            "arguments": {
+              "key": "price:BZ-04"
+            },
+            "result": "{\"key\":\"price:BZ-04\",\"value\":\"8.35\"}"
+          },
+          {
+            "name": "lookup",
+            "arguments": {
+              "key": "tax:R-NO2"
+            },
+            "result": "{\"key\":\"tax:R-NO2\",\"value\":\"0.15\"}"
+          },
+          {
+            "name": "calculate_total",
+            "arguments": {
+              "quantity": 7,
+              "unit_price": "8.35",
+              "tax_rate": "0.15"
+            },
+            "result": "{\"currency\":\"EUR\",\"total\":\"67.22\"}"
+          }
+        ],
+        "error": null
+      },
+      "error": null,
+      "preflight": {
+        "ok": true,
+        "error": null,
+        "loaded_instance_ids": [
+          "meta-llama-3.1-8b-instruct"
+        ]
+      }
+    },
+    {
+      "case_id": "invoice_gamma",
+      "arm": "upstream-sgr",
+      "status": "completed",
+      "answer": "FINAL_EUR=67.08",
+      "score": {
+        "passed": true,
+        "answer_match": true,
+        "required_tools_used": true,
+        "detail": "ok"
+      },
+      "latency_seconds": 9.263973292021547,
+      "requests": 4,
+      "usage": null,
+      "tool_calls": [
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "price:CK-91"
+          },
+          "result": "{\"key\":\"price:CK-91\",\"value\":\"31.20\"}"
+        },
+        {
+          "name": "lookup",
+          "arguments": {
+            "key": "tax:R-ZE7"
+          },
+          "result": "{\"key\":\"tax:R-ZE7\",\"value\":\"0.075\"}"
+        },
+        {
+          "name": "calculate_total",
+          "arguments": {
+            "quantity": 2,
+            "unit_price": "31.20",
+            "tax_rate": "0.075"
+          },
+          "result": "{\"currency\":\"EUR\",\"total\":\"67.08\"}"
+        }
+      ],
+      "run": {
+        "upstream_version": "0.7.1",
+        "answer": "FINAL_EUR=67.08",
+        "status": "completed",
+        "latency_seconds": 9.25294966599904,
+        "requests": 4,
+        "usage": null,
+        "calls": [
+          {
+            "name": "lookup",
+            "arguments": {
+              "key": "price:CK-91"
+            },
+            "result": "{\"key\":\"price:CK-91\",\"value\":\"31.20\"}"
+          },
+          {
+            "name": "lookup",
+            "arguments": {
+              "key": "tax:R-ZE7"
+            },
+            "result": "{\"key\":\"tax:R-ZE7\",\"value\":\"0.075\"}"
+          },
+          {
+            "name": "calculate_total",
+            "arguments": {
+              "quantity": 2,
+              "unit_price": "31.20",
+              "tax_rate": "0.075"
+            },
+            "result": "{\"currency\":\"EUR\",\"total\":\"67.08\"}"
+          }
+        ],
+        "error": null
+      },
+      "error": null,
+      "preflight": {
+        "ok": true,
+        "error": null,
+        "loaded_instance_ids": [
+          "meta-llama-3.1-8b-instruct"
+        ]
+      }
+    }
+  ]
+}
