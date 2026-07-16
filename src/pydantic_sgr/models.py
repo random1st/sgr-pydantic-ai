@@ -168,3 +168,4 @@ class RunResult(BaseModel):
     trace: list[TraceStep] = Field(default_factory=list)
     usage: UsageSummary
     error: str | None = None
+    infrastructure_error: bool = False

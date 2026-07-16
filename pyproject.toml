@@ -29,6 +29,7 @@ upstream = ["sgr-agent-core==0.7.1"]
 
 [project.scripts]
 pydantic-sgr-bench = "pydantic_sgr.benchmark:main"
+pydantic-sgr-agenticity-bench = "pydantic_sgr.agenticity_benchmark:main"
 
 [dependency-groups]
 dev = [

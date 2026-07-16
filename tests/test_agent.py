@@ -3,12 +3,14 @@ from __future__ import annotations
 import json
 
 from pydantic import BaseModel
+from pydantic_ai.exceptions import ModelHTTPError
 from pydantic_ai.messages import ModelRequest, ModelResponse, RetryPromptPart, TextPart, ToolReturnPart, UserPromptPart
 from pydantic_ai.models.function import FunctionModel
 from pydantic_ai.profiles import ModelProfile
 from pydantic_ai.usage import RequestUsage
 
 from pydantic_sgr import ProtocolMode, PydanticSGRAgent, RunStatus, ToolSpec
+from pydantic_sgr.agent import _is_infrastructure_exception
 
 
 class LookupInput(BaseModel):
@@ -39,6 +41,17 @@ def _finish_step(answer: str = "42") -> dict[str, object]:
         "remaining_steps": 0,
         "action": {"kind": "finish", "answer": answer},
     }
+
+
+def test_protocol_capability_404_is_not_an_infrastructure_failure() -> None:
+    error = ModelHTTPError(
+        404,
+        "fixture-model",
+        {"error": "response_format json_schema unsupported"},
+    )
+
+    assert PydanticSGRAgent._is_native_protocol_failure(error)
+    assert _is_infrastructure_exception(error) is False
 
 
 async def test_native_mode_executes_typed_tool_and_aggregates_trace_and_usage() -> None:

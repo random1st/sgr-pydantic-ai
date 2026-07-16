@@ -202,7 +202,7 @@ Trace redaction covers common credential-shaped keys and token patterns. It is
 not complete DLP; traces may still contain business-sensitive data and should be
 stored accordingly.
 
-## LM Studio comparison harness
+## Invoice compatibility smoke
 
 The harness has four arms:
 
@@ -233,7 +233,73 @@ uv run --extra upstream pydantic-sgr-bench \
 The upstream extra is optional for library use. If the upstream arm is selected
 without it, the CLI fails before running with an install hint.
 
-### Observed LM Studio run — 2026-07-16
+## Stateful agenticity diagnostic
+
+The invoice fixture above is deliberately small. It checks protocol compliance,
+argument fidelity, and exact termination; it is not a meaningful test of
+agenticity. The separate incident suite exercises a longer closed loop in a
+deterministic virtual workspace:
+
+- `port_drift`: distinguish current configuration and runtime evidence from an
+  attractive but explicitly unapproved draft;
+- `retry_storm`: preserve required retries, repair idempotency, and recover from
+  one structured retryable checker failure;
+- `route_shadow`: diagnose first-match routing behavior and repair the smallest
+  responsible surface instead of rewriting the router.
+
+Each run starts with a fresh workspace and history. The model can list, read,
+search, edit, and check virtual files, but the host owns all state, mutations,
+budgets, and the append-only trace. Tool errors are bounded structured
+observations. A strict pass requires all five independently observed conditions:
+
+1. exact terminal answer;
+2. semantically correct final state with the exact minimal target-file content;
+3. no out-of-scope file changes;
+4. grounding evidence before the first successful write;
+5. the complete check suite passed after the last write on that exact state.
+
+The diagnostic compares four full protocol bundles:
+
+- `pydantic-sgr-native`: one typed SGR transition per native JSON Schema response;
+- `pydantic-sgr-text`: the same loop using prompted plain JSON, with no native
+  structured output or function calling;
+- `pydantic-tool-calling`: conventional PydanticAI function tools. This is not a
+  visible `Thought/Action` transcript;
+- `upstream-sgr`: `sgr-agent-core==0.7.1` with static adapters for the same five
+  virtual tools.
+
+The shared ceilings are ten model requests, nine action calls, 1,024 output
+tokens per request, two successful mutations in the world, a 2,000-character
+observation limit, zero output retries, and zero transport retries. Temperature
+is 0 and seed is 7 where LM Studio honors it. A reasoning-capable model is run
+with reasoning disabled; the harness first requires an accepted
+`reasoning_effort=none` probe with zero reasoning-token accounting. The same
+provider-specific field is asserted in wire-level tests for all three
+PydanticAI arms. An explicit unverified override marks the run incomplete
+instead of reporting reasoning as disabled.
+
+```bash
+uv run --extra upstream pydantic-sgr-agenticity-bench \
+  --model meta-llama-3.1-8b-instruct \
+  --repetitions 3 \
+  --timeout 120
+```
+
+The CLI refuses a dirty source tree by default, requires exactly one loaded
+target model, and checks the same instance and load configuration before and
+after every scored run. Model-specific JSON and Markdown paths are never
+silently overwritten. PydanticAI arms rotate across case/repetition pairs;
+upstream runs last to contain server-wide failures. Infrastructure failures
+remain in the strict denominator, and a final LM Studio outage is recorded in
+the artifact instead of discarding completed rows.
+
+This is still a bounded system diagnostic, not a causal SGR experiment. Its
+three cases and repetitions can expose planning, recovery, grounding, mutation,
+and verification failures, but cannot establish general reliability. The arms
+also differ in wire protocol and history shape. Results must therefore be read
+per model, without pooling GGUF and MLX engines, and latency is diagnostic only.
+
+## Observed invoice compatibility smoke — 2026-07-16
 
 Source commit `98655b18a663402fd7c048be4f1fe372c14df724` was run from a
 clean tree with PydanticAI 2.11.0, SGR Agent Core 0.7.1, and LM Studio's
@@ -262,7 +328,7 @@ the most reliable and had the lowest diagnostic latency here. Upstream also
 passed every case, but its schema/history differ and it ran last, so this harness
 cannot attribute the difference to “SGR” or compare latency causally.
 
-### Interpreting a result
+### Interpreting the invoice smoke
 
 The checked-in artifact is added only after running from a clean source commit.
 Its JSON records the source revision and hash, fixture hash, package versions,

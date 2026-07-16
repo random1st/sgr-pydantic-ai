@@ -13,6 +13,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from time import perf_counter
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 from openai import AsyncOpenAI
@@ -44,6 +45,19 @@ Keep decision and evidence short. Never invent an observation.
 def _sha256_json(value: Any) -> str:
     payload = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
     return hashlib.sha256(payload).hexdigest()
+
+
+def _native_models_url(base_url: str) -> str:
+    """Derive LM Studio's native models endpoint from an OpenAI-compatible URL."""
+
+    parsed = urlsplit(base_url)
+    path = parsed.path.rstrip("/")
+    if path.endswith("/v1"):
+        path = path[:-3]
+    native_path = f"{path.rstrip('/')}/api/v1/models"
+    if not native_path.startswith("/"):
+        native_path = f"/{native_path}"
+    return urlunsplit((parsed.scheme, parsed.netloc, native_path, "", ""))
 
 
 def _source_metadata() -> dict[str, Any]:
@@ -92,12 +106,19 @@ def _fixture_sha256() -> str:
 
 
 async def _model_metadata(base_url: str, model_name: str) -> dict[str, Any] | None:
-    native_url = base_url.removesuffix("/v1") + "/api/v1/models"
+    native_url = _native_models_url(base_url)
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             response = await client.get(native_url)
             response.raise_for_status()
-        models = response.json().get("models", [])
+        payload = response.json()
+        if not isinstance(payload, dict):
+            raise TypeError("LM Studio models payload is not an object")
+        models = payload.get("models", [])
+        if not isinstance(models, list):
+            raise TypeError("LM Studio models payload does not contain a models list")
+        if any(not isinstance(model, dict) for model in models):
+            raise TypeError("LM Studio models payload contains a non-object model")
         return next(
             (
                 model
@@ -107,7 +128,7 @@ async def _model_metadata(base_url: str, model_name: str) -> dict[str, Any] | No
             ),
             None,
         )
-    except (httpx.HTTPError, TypeError, ValueError):
+    except (AttributeError, httpx.HTTPError, TypeError, ValueError):
         return None
 
 

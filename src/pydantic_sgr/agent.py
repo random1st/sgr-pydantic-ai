@@ -12,6 +12,7 @@ from pydantic import BaseModel, ValidationError
 from pydantic_ai import Agent, ModelRetry, NativeOutput, RunUsage, TextOutput, UsageLimits
 from pydantic_ai.exceptions import (
     ContentFilterError,
+    ModelAPIError,
     ModelHTTPError,
     UnexpectedModelBehavior,
     UsageLimitExceeded,
@@ -39,6 +40,37 @@ from .schema import NextStepSchema, build_next_step_schema
 
 _TRUNCATION_SUFFIX = "...[truncated]"
 _LAST_TEXT_PARSE_FAILURE: ContextVar[str | None] = ContextVar("last_sgr_text_parse_failure", default=None)
+_INFRASTRUCTURE_HTTP_STATUS_CODES = frozenset({401, 403, 404, 408, 409, 429})
+
+
+def _is_output_protocol_http_failure(status_code: object, body: object) -> bool:
+    """Recognize provider errors that mean the requested output protocol is unsupported."""
+
+    if status_code not in {400, 404, 415, 422}:
+        return False
+    rendered_body = str(body).lower()
+    return any(token in rendered_body for token in ("response_format", "json schema", "json_schema", "structured"))
+
+
+def _is_infrastructure_exception(exc: BaseException) -> bool:
+    """Classify provider-neutral PydanticAI API failures without hiding protocol failures."""
+
+    current: BaseException | None = exc
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if isinstance(current, ModelHTTPError):
+            if _is_output_protocol_http_failure(current.status_code, current.body):
+                return False
+            status_code = current.status_code
+            if isinstance(status_code, int) and (
+                status_code in _INFRASTRUCTURE_HTTP_STATUS_CODES or status_code >= 500
+            ):
+                return True
+        elif isinstance(current, ModelAPIError):
+            return True
+        current = current.__cause__ or current.__context__
+    return False
 
 
 class PydanticSGRAgent:
@@ -205,6 +237,7 @@ class PydanticSGRAgent:
                         usage=usage,
                         tool_calls=tool_calls,
                         error=error,
+                        infrastructure_error=_is_infrastructure_exception(native_exc),
                     )
 
                 fallback_reason = "Native protocol failed; switched to text protocol: " + self._format_exception(
@@ -228,6 +261,7 @@ class PydanticSGRAgent:
                         usage=usage,
                         tool_calls=tool_calls,
                         error=self._format_text_exception(text_exc),
+                        infrastructure_error=_is_infrastructure_exception(text_exc),
                     )
 
             history = step_result.all_messages()
@@ -542,9 +576,8 @@ class PydanticSGRAgent:
             return False
         if isinstance(exc, UnexpectedModelBehavior):
             return "output retries" in message or "structured" in message or "schema" in message
-        if isinstance(exc, ModelHTTPError) and exc.status_code in {400, 404, 415, 422}:
-            body = str(exc.body).lower()
-            return any(token in body for token in ("response_format", "json schema", "json_schema", "structured"))
+        if isinstance(exc, ModelHTTPError):
+            return _is_output_protocol_http_failure(exc.status_code, exc.body)
         return False
 
     @staticmethod
@@ -559,6 +592,7 @@ class PydanticSGRAgent:
         tool_calls: int,
         answer: str | None = None,
         error: str | None = None,
+        infrastructure_error: bool = False,
     ) -> RunResult:
         return RunResult(
             status=status,
@@ -571,4 +605,5 @@ class PydanticSGRAgent:
             trace=trace,
             usage=UsageSummary.from_run_usage(usage),
             error=error,
+            infrastructure_error=infrastructure_error,
         )
