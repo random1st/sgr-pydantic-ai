@@ -76,6 +76,10 @@ def _is_infrastructure_exception(exc: BaseException) -> bool:
 class PydanticSGRAgent:
     """Execute one validated decision/action transition per model run."""
 
+    _transition_name = "NextStep"
+    _native_output_name = "sgr_next_step"
+    _native_output_description = "Return exactly one bounded schema-guided transition."
+
     def __init__(
         self,
         model: Model,
@@ -110,7 +114,7 @@ class PydanticSGRAgent:
         self.max_requests = max_requests or max_iterations * requests_per_transition + fallback_allowance
         self.max_observation_chars = max_observation_chars
         self.tools = tuple(tools)
-        self._schema = build_next_step_schema(self.tools, max_remaining_steps=max_iterations)
+        self._schema = self._build_step_schema()
         self._tools_by_name = {tool.name: tool for tool in self.tools}
 
         common_instructions = instructions or self._default_instructions()
@@ -118,8 +122,8 @@ class PydanticSGRAgent:
             model,
             output_type=NativeOutput(
                 self._schema.model,
-                name="sgr_next_step",
-                description="Return exactly one bounded schema-guided transition.",
+                name=self._native_output_name,
+                description=self._native_output_description,
                 strict=True,
             ),
             instructions=common_instructions,
@@ -137,6 +141,22 @@ class PydanticSGRAgent:
         """Expose the generated schema for inspection and evaluation."""
 
         return self._schema
+
+    def _build_step_schema(self) -> NextStepSchema:
+        return build_next_step_schema(self.tools, max_remaining_steps=self.max_iterations)
+
+    @staticmethod
+    def _step_decision(step: BaseModel) -> str:
+        return step.decision
+
+    @staticmethod
+    def _step_evidence(step: BaseModel) -> list[str]:
+        return step.evidence
+
+    @staticmethod
+    def _step_remaining_steps(step: BaseModel, iteration: int) -> int:
+        del iteration
+        return step.remaining_steps
 
     def _default_instructions(self) -> str:
         action_descriptions = [f"- {tool.name}: {tool.description}" for tool in self.tools]
@@ -175,7 +195,7 @@ class PydanticSGRAgent:
             errors = exc.errors(include_url=False)[:3]
             preview = candidate if len(candidate) <= 500 else candidate[:485] + "...[truncated]"
             _LAST_TEXT_PARSE_FAILURE.set(f"validation={errors}; output={preview!r}")
-            raise ModelRetry(f"Return only valid NextStep JSON. Fix these errors: {errors}") from exc
+            raise ModelRetry(f"Return only valid {self._transition_name} JSON. Fix these errors: {errors}") from exc
 
     async def run(self, question: str) -> RunResult:
         """Run until ``finish`` or a hard bound is reached."""
@@ -276,15 +296,16 @@ class PydanticSGRAgent:
                     trace=trace,
                     usage=usage,
                     tool_calls=tool_calls,
-                    error=f"Validated output could not be re-read as NextStep: {exc}",
+                    error=f"Validated output could not be re-read as {self._transition_name}: {exc}",
                 )
 
             after_usage = UsageSummary.from_run_usage(usage)
             iteration_usage = after_usage.minus(before_usage)
             action = step.action
             action_name: str = action.kind
-            trace_decision = redact_text(step.decision)
-            trace_evidence = [redact_text(item) for item in step.evidence]
+            trace_decision = redact_text(self._step_decision(step))
+            trace_evidence = [redact_text(item) for item in self._step_evidence(step)]
+            trace_remaining_steps = self._step_remaining_steps(step, iteration)
 
             if action_name == "finish":
                 trace.append(
@@ -293,7 +314,7 @@ class PydanticSGRAgent:
                         protocol_mode=effective_mode,
                         decision=trace_decision,
                         evidence=trace_evidence,
-                        remaining_steps=step.remaining_steps,
+                        remaining_steps=trace_remaining_steps,
                         action="finish",
                         action_input={"answer": redact_text(action.answer)},
                         executed=True,
@@ -321,7 +342,7 @@ class PydanticSGRAgent:
                         protocol_mode=effective_mode,
                         decision=trace_decision,
                         evidence=trace_evidence,
-                        remaining_steps=step.remaining_steps,
+                        remaining_steps=trace_remaining_steps,
                         action=action_name,
                         action_input=trace_action_input,
                         executed=False,
@@ -346,7 +367,7 @@ class PydanticSGRAgent:
                         protocol_mode=effective_mode,
                         decision=trace_decision,
                         evidence=trace_evidence,
-                        remaining_steps=step.remaining_steps,
+                        remaining_steps=trace_remaining_steps,
                         action=action_name,
                         action_input=trace_action_input,
                         executed=False,
@@ -379,7 +400,7 @@ class PydanticSGRAgent:
                         protocol_mode=effective_mode,
                         decision=trace_decision,
                         evidence=trace_evidence,
-                        remaining_steps=step.remaining_steps,
+                        remaining_steps=trace_remaining_steps,
                         action=action_name,
                         action_input=trace_action_input,
                         executed=True,
@@ -408,7 +429,7 @@ class PydanticSGRAgent:
                     protocol_mode=effective_mode,
                     decision=trace_decision,
                     evidence=trace_evidence,
-                    remaining_steps=step.remaining_steps,
+                    remaining_steps=trace_remaining_steps,
                     action=action_name,
                     action_input=trace_action_input,
                     executed=True,
@@ -463,14 +484,14 @@ class PydanticSGRAgent:
         return (
             f"Question:\n{question}\n\n"
             f"Hard limits: {self.max_iterations} transitions, {self.max_tool_calls} tool calls. "
-            "Return the first NextStep."
+            f"Return the first {self._transition_name}."
         )
 
     def _continuation_prompt(self, iteration: int) -> str:
         remaining_capacity = self.max_iterations - iteration
         return (
             f"Hard transition capacity remaining: {remaining_capacity}. "
-            "Use the host data above and return exactly one next NextStep."
+            f"Use the host data above and return exactly one next {self._transition_name}."
         )
 
     def _text_continuation_prompt(self, *, iteration: int, action: str, observation: str) -> str:

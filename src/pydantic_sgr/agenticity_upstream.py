@@ -264,6 +264,7 @@ async def run_upstream_agenticity(
     max_requests: int = MAX_AGENTICITY_REQUESTS,
     max_tool_calls: int = MAX_AGENTICITY_TOOL_CALLS,
     max_output_tokens: int = 1024,
+    seed: int = 7,
     infrastructure_exception_predicate: Callable[[BaseException], bool] | None = None,
 ) -> UpstreamAgenticityRun:
     """Run the upstream SGRAgent loop with deterministic virtual-workspace tools."""
@@ -275,7 +276,7 @@ async def run_upstream_agenticity(
         "temperature": 0,
         "max_tokens": max_output_tokens,
         "parallel_tool_calls": False,
-        "seed": 7,
+        "seed": seed,
     }
     if disable_reasoning:
         llm_config["reasoning_effort"] = "none"

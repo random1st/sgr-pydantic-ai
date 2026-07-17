@@ -954,16 +954,50 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> None:
-    parser = _parser()
-    args = parser.parse_args()
-    if "upstream-sgr" in args.arms and _package_version("sgr-agent-core") is None:
+def _selected_suite_version(argv: list[str] | None = None) -> str:
+    selector = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    selector.add_argument("--suite-version", choices=("1", "2"), default="2")
+    args, _ = selector.parse_known_args(argv)
+    return args.suite_version
+
+
+def _cli_parser(suite_version: str) -> argparse.ArgumentParser:
+    if suite_version == "1":
+        parser = _parser()
+    else:
+        from .agenticity_benchmark_v2 import parser_v2
+
+        parser = parser_v2()
+    parser.add_argument(
+        "--suite-version",
+        choices=("1", "2"),
+        default=suite_version,
+        help="Benchmark suite: 2 (default, calibrated suite) or 1 (legacy diagnostic).",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> None:
+    suite_version = _selected_suite_version(argv)
+    parser = _cli_parser(suite_version)
+    args = parser.parse_args(argv)
+
+    upstream_required = suite_version == "2" or "upstream-sgr" in args.arms
+    if upstream_required and _package_version("sgr-agent-core") is None:
         parser.error(
-            "upstream-sgr requires the optional dependency; run with "
+            "the selected benchmark requires upstream-sgr; run with "
             "`uv run --extra upstream pydantic-sgr-agenticity-bench ...`"
         )
-    payload = asyncio.run(run_benchmark(args))
-    print(json.dumps(payload["summary"], indent=2))
+
+    if suite_version == "1":
+        payload = asyncio.run(run_benchmark(args))
+        result = payload["summary"]
+    else:
+        from .agenticity_benchmark_v2 import run_benchmark_v2
+
+        payload = asyncio.run(run_benchmark_v2(args))
+        result = payload["panels"]
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":

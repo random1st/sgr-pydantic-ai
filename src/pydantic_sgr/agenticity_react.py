@@ -49,7 +49,7 @@ class AgenticityToolRun(BaseModel):
     calls: list[AgenticityCall]
 
 
-async def run_agenticity_tool_agent(
+async def run_agenticity_tool_calling_agent(
     *,
     model: Model,
     prompt: str,
@@ -58,6 +58,7 @@ async def run_agenticity_tool_agent(
     max_requests: int = MAX_AGENTICITY_REQUESTS,
     max_tool_calls: int = MAX_AGENTICITY_TOOL_CALLS,
     max_output_tokens: int = 1024,
+    seed: int = 7,
 ) -> AgenticityToolRun:
     """Run a conventional PydanticAI function-tool loop against ``world``."""
 
@@ -90,7 +91,7 @@ async def run_agenticity_tool_agent(
         temperature=0,
         max_tokens=max_output_tokens,
         parallel_tool_calls=False,
-        seed=7,
+        seed=seed,
     )
     if disable_reasoning:
         # LM Studio exposes OpenAI's wire setting directly. Using the generic
@@ -123,3 +124,7 @@ async def run_agenticity_tool_agent(
         usage=asdict(usage),
         calls=list(world.calls),
     )
+
+
+# Compatibility alias retained for the v1 benchmark and its checked-in traces.
+run_agenticity_tool_agent = run_agenticity_tool_calling_agent

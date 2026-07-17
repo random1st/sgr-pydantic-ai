@@ -208,6 +208,7 @@ async def test_upstream_agenticity_config_tools_domain_errors_unvalidated_finish
             prompt=world.case.prompt,
             world=world,
             disable_reasoning=disable_reasoning,
+            seed=29,
         )
 
         config = captured["agent_config"]
@@ -217,7 +218,7 @@ async def test_upstream_agenticity_config_tools_domain_errors_unvalidated_finish
             "max_tokens": 1024,
             "temperature": 0.0,
             "parallel_tool_calls": False,
-            "seed": 7,
+            "seed": 29,
             **({"reasoning_effort": "none"} if disable_reasoning else {}),
         }
         assert config.execution.max_iterations == 10

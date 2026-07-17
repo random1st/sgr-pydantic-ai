@@ -1,4 +1,4 @@
-"""A conventional PydanticAI ReAct baseline for the benchmark."""
+"""A conventional PydanticAI function-tool baseline for the invoice smoke."""
 
 from __future__ import annotations
 
@@ -20,21 +20,21 @@ Do not add prose, markdown, or citations.
 """
 
 
-class ReActRun(BaseModel):
+class ToolCallingRun(BaseModel):
     answer: str
     latency_seconds: float
     usage: dict[str, Any]
     calls: list[ToolCall]
 
 
-async def run_react(
+async def run_tool_calling(
     *,
     model: Model,
     prompt: str,
     world: BenchmarkWorld,
     max_requests: int = 6,
     max_tool_calls: int = 4,
-) -> ReActRun:
+) -> ToolCallingRun:
     async def lookup(args: LookupArgs) -> str:
         """Return the opaque value stored under an exact key. Never guess a value."""
 
@@ -66,9 +66,15 @@ async def run_react(
             tool_calls_limit=max_tool_calls,
         ),
     )
-    return ReActRun(
+    return ToolCallingRun(
         answer=result.output.strip(),
         latency_seconds=perf_counter() - started,
         usage=asdict(result.usage),
         calls=world.calls,
     )
+
+
+# Compatibility aliases for the original benchmark API. The implementation is
+# ordinary PydanticAI function-tool calling, not an explicit reason/action loop.
+ReActRun = ToolCallingRun
+run_react = run_tool_calling
