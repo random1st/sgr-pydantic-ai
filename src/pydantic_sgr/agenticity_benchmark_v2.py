@@ -414,6 +414,7 @@ def classify_protocol_failure(
             "finish_reason='length'",
             "output truncated",
             "maximum output tokens",
+            "could not parse response content as the length limit was reached",
         )
     ):
         return ProtocolStatus.OUTPUT_TRUNCATED
@@ -814,7 +815,7 @@ async def run_task(
             or (error and "budget" in error.casefold())
         ):
             failure_class = "budget_exhausted"
-        elif status == "error" or caught is not None:
+        elif status == "error" or caught is not None or (status == "failed" and error):
             protocol_status = classify_protocol_failure(caught or error)
             failure_class = (
                 "runtime_error" if protocol_status is ProtocolStatus.HARNESS_ERROR else protocol_status.value

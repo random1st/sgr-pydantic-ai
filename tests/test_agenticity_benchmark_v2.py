@@ -20,6 +20,7 @@ from pydantic_sgr.agenticity_benchmark_v2 import (
     _append_checkpoint,
     _benchmark_openai_client,
     _execution_completeness,
+    _ExecutionOutcome,
     _inner_timeout_seconds,
     _openai_model_for_seed,
     _prepare_checkpoint,
@@ -339,6 +340,38 @@ async def test_usage_budget_exception_is_scored_agent_failure(monkeypatch: pytes
     assert row["score_v2"] is not None
 
 
+async def test_failed_outcome_reports_output_truncation(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def truncated(**kwargs):
+        return _ExecutionOutcome(
+            answer=None,
+            status="failed",
+            requests=1,
+            usage=None,
+            run=None,
+            error=("❌ Agent execution error: Could not parse response content as the length limit was reached"),
+            infrastructure_error=False,
+            latency_seconds=0.01,
+        )
+
+    monkeypatch.setattr("pydantic_sgr.agenticity_benchmark_v2._execute_physical_arm", truncated)
+    case = AGENTICITY_CASES_V2[0]
+    row, evaluation = await run_task(
+        arm="upstream-sgr",
+        case=case,
+        execution_index=1,
+        model=FunctionModel(lambda messages, info: _response("unused")),
+        base_url="http://unused.invalid/v1",
+        api_key="fixture",
+        model_name="fixture-model",
+        disable_reasoning=False,
+        timeout_seconds=1,
+    )
+
+    assert evaluation.status is TaskExecutionStatus.SCORED
+    assert row["score_valid"] is True
+    assert row["failure_class"] == ProtocolStatus.OUTPUT_TRUNCATED.value
+
+
 async def test_keyboard_interrupt_is_not_swallowed(monkeypatch: pytest.MonkeyPatch) -> None:
     async def interrupted(**kwargs):
         raise KeyboardInterrupt
@@ -457,9 +490,9 @@ def test_checkpoint_refuses_mismatched_fingerprint(tmp_path: Path) -> None:
 
 def test_checkpoint_refuses_previous_semantic_suite_version(tmp_path: Path) -> None:
     path = tmp_path / "checkpoint.jsonl"
-    _prepare_checkpoint(path=path, header_payload={"suite_version": "2.0"}, resume=False)
+    _prepare_checkpoint(path=path, header_payload={"suite_version": "2.1"}, resume=False)
 
-    assert SUITE_VERSION == "2.1"
+    assert SUITE_VERSION == "2.2"
     with pytest.raises(RuntimeError, match="fingerprint"):
         _prepare_checkpoint(path=path, header_payload={"suite_version": SUITE_VERSION}, resume=True)
 
@@ -540,6 +573,10 @@ def test_completeness_separates_valid_protocol_ineligibility_from_invalid_execut
     [
         ("Failed to initialize samplers: failed to parse grammar", ProtocolStatus.SCHEMA_REJECTED),
         ("LengthFinishReasonError: maximum output tokens", ProtocolStatus.OUTPUT_TRUNCATED),
+        (
+            "Could not parse response content as the length limit was reached",
+            ProtocolStatus.OUTPUT_TRUNCATED,
+        ),
         ("ValidationError: invalid JSON", ProtocolStatus.MALFORMED_OUTPUT),
         (UsageLimitExceeded("request budget exhausted"), ProtocolStatus.MALFORMED_OUTPUT),
         ("request_limit reached", ProtocolStatus.MALFORMED_OUTPUT),

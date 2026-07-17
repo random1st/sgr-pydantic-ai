@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_valid
 
 from .models import ToolSpec
 
-SUITE_VERSION = "2.1"
+SUITE_VERSION = "2.2"
 FIXTURE_SEEDS = (7, 29)
 MAX_TOOL_OUTPUT_CHARS = 2_000
 MAX_SEARCH_MATCHES = 10
