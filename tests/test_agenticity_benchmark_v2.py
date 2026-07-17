@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 
@@ -15,8 +16,11 @@ from pydantic_sgr.agenticity_benchmark_v2 import (
     PHYSICAL_ARMS,
     PROTOCOL_TRIALS,
     ProtocolGateResult,
+    TaskDeadlineExhausted,
     _append_checkpoint,
+    _benchmark_openai_client,
     _execution_completeness,
+    _inner_timeout_seconds,
     _openai_model_for_seed,
     _prepare_checkpoint,
     _task_evaluation,
@@ -37,7 +41,12 @@ from pydantic_sgr.agenticity_eval import (
     TaskEvaluation,
     TaskExecutionStatus,
 )
-from pydantic_sgr.agenticity_suite_v2 import AGENTICITY_CASES_V2, run_scripted_oracle
+from pydantic_sgr.agenticity_suite_v2 import (
+    AGENTICITY_CASES_V2,
+    SUITE_VERSION,
+    ListFilesV2Args,
+    run_scripted_oracle,
+)
 
 
 def _response(payload: dict[str, object] | str) -> ModelResponse:
@@ -58,6 +67,31 @@ async def test_openai_sgr_model_is_built_with_fixture_seed_29() -> None:
         assert model.settings["max_tokens"] == 4096
     finally:
         await client.close()
+
+
+def test_shared_openai_client_timeout_is_strictly_after_host_deadline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, object] = {}
+    sentinel = object()
+
+    def fake_openai_client(**kwargs: object) -> object:
+        captured.update(kwargs)
+        return sentinel
+
+    monkeypatch.setattr("pydantic_sgr.agenticity_benchmark_v2.AsyncOpenAI", fake_openai_client)
+    host_deadline_seconds = 180.0
+
+    client = _benchmark_openai_client(
+        base_url="http://unused.invalid/v1",
+        api_key="fixture",
+        host_deadline_seconds=host_deadline_seconds,
+    )
+
+    assert client is sentinel
+    assert captured["timeout"] == _inner_timeout_seconds(host_deadline_seconds)
+    assert captured["timeout"] > host_deadline_seconds
+    assert captured["max_retries"] == 0
 
 
 def _sgr_check_step() -> dict[str, object]:
@@ -186,7 +220,52 @@ async def test_tool_calling_task_receives_fixture_seed_29() -> None:
     assert row["score_valid"] is True
 
 
-async def test_task_timeout_is_unscored(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_host_task_deadline_is_scored_partial_trace(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def slow_arm(**kwargs):
+        assert kwargs["timeout_seconds"] == _inner_timeout_seconds(0.01)
+        kwargs["world"].list_files(ListFilesV2Args(path="."))
+        await asyncio.sleep(1)
+        raise AssertionError("the host deadline should cancel this operation")
+
+    monkeypatch.setattr("pydantic_sgr.agenticity_benchmark_v2._execute_physical_arm", slow_arm)
+    case = AGENTICITY_CASES_V2[0]
+    row, evaluation = await run_task(
+        arm="pydantic-sgr-text",
+        case=case,
+        execution_index=1,
+        model=FunctionModel(lambda messages, info: _response("unused")),
+        base_url="http://unused.invalid/v1",
+        api_key="fixture",
+        model_name="fixture-model",
+        disable_reasoning=False,
+        timeout_seconds=0.01,
+    )
+
+    assert evaluation.status is TaskExecutionStatus.SCORED
+    assert evaluation.components is not None
+    assert evaluation.components[EvaluationComponent.STRICT_E2E] is False
+    assert row["status"] == "task_deadline_exhausted"
+    assert row["failure_class"] == "task_deadline_exhausted"
+    assert row["answer"] is None
+    assert row["score_valid"] is True
+    assert row["score_v2"] is not None
+    assert row["action_tool_calls"] == 1
+    assert row["tool_calls"][0]["name"] == "list_files"
+    assert TaskDeadlineExhausted.__name__ in row["error"]
+
+    gate = ProtocolGateResult(
+        eligibility=_eligibility("pydantic-sgr-text", PROTOCOL_TRIALS),
+        rows=tuple({"trial": index} for index in range(PROTOCOL_TRIALS)),
+    )
+    completeness = _execution_completeness(
+        protocol_gates={"pydantic-sgr-text": gate},
+        task_arms=("pydantic-sgr-text",),
+        evaluations={"pydantic-sgr-text": [evaluation]},
+    )
+    assert completeness["all_task_executions_scored"] is True
+
+
+async def test_generic_task_timeout_is_unscored(monkeypatch: pytest.MonkeyPatch) -> None:
     async def timeout(**kwargs):
         raise TimeoutError("fixture timeout")
 
@@ -208,6 +287,31 @@ async def test_task_timeout_is_unscored(monkeypatch: pytest.MonkeyPatch) -> None
     assert evaluation.components is None
     assert row["score_v2"] is None
     assert row["score_valid"] is False
+    assert row["status"] == "timeout"
+    assert row["failure_class"] == "timeout"
+    assert row["answer"] is None
+
+
+async def test_protocol_wait_for_deadline_remains_protocol_timeout() -> None:
+    async def slow_model(messages, info):
+        await asyncio.sleep(1)
+        return _response("unused")
+
+    trial, row = await run_protocol_trial(
+        arm="pydantic-sgr-native",
+        trial_number=1,
+        model=FunctionModel(slow_model),
+        base_url="http://unused.invalid/v1",
+        api_key="fixture",
+        model_name="fixture-model",
+        disable_reasoning=False,
+        timeout_seconds=0.01,
+    )
+
+    assert trial.status is ProtocolStatus.TIMEOUT
+    assert row["run_status"] == "exception"
+    assert "TimeoutError" in row["error"]
+    assert "TaskDeadlineExhausted" not in row["error"]
 
 
 async def test_usage_budget_exception_is_scored_agent_failure(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -349,6 +453,15 @@ def test_checkpoint_refuses_mismatched_fingerprint(tmp_path: Path) -> None:
 
     with pytest.raises(RuntimeError, match="fingerprint"):
         _prepare_checkpoint(path=path, header_payload={"model": "two"}, resume=True)
+
+
+def test_checkpoint_refuses_previous_semantic_suite_version(tmp_path: Path) -> None:
+    path = tmp_path / "checkpoint.jsonl"
+    _prepare_checkpoint(path=path, header_payload={"suite_version": "2.0"}, resume=False)
+
+    assert SUITE_VERSION == "2.1"
+    with pytest.raises(RuntimeError, match="fingerprint"):
+        _prepare_checkpoint(path=path, header_payload={"suite_version": SUITE_VERSION}, resume=True)
 
 
 def test_checkpoint_refuses_a_semantically_corrupted_complete_row(tmp_path: Path) -> None:

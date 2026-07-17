@@ -19,7 +19,7 @@ import json
 import os
 import platform
 import tempfile
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from math import isfinite
@@ -105,6 +105,43 @@ OUTPUT_RETRIES = 1
 TRANSPORT_RETRIES = 0
 DEFAULT_TIMEOUT_SECONDS = 180.0
 CHECKPOINT_VERSION = 2
+_INNER_TIMEOUT_GRACE_SECONDS = 1.0
+
+
+def _inner_timeout_seconds(host_deadline_seconds: float) -> float:
+    """Keep provider and adapter timers strictly behind the host deadline."""
+
+    return host_deadline_seconds + _INNER_TIMEOUT_GRACE_SECONDS
+
+
+def _benchmark_openai_client(
+    *,
+    base_url: str,
+    api_key: str,
+    host_deadline_seconds: float,
+) -> AsyncOpenAI:
+    return AsyncOpenAI(
+        base_url=base_url,
+        api_key=api_key,
+        timeout=_inner_timeout_seconds(host_deadline_seconds),
+        max_retries=TRANSPORT_RETRIES,
+    )
+
+
+class TaskDeadlineExhausted(TimeoutError):
+    """The benchmark host exhausted its explicit deadline for one task arm."""
+
+    def __init__(self, timeout_seconds: float) -> None:
+        self.timeout_seconds = timeout_seconds
+        super().__init__(f"host-owned task deadline exhausted after {timeout_seconds:g} seconds")
+
+
+class _OperationRaised(Exception):
+    """Carry a child-task BaseException back to the caller-owned task."""
+
+    def __init__(self, error: BaseException) -> None:
+        self.error = error
+        super().__init__(str(error))
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +154,29 @@ class _ExecutionOutcome:
     error: str | None
     infrastructure_error: bool
     latency_seconds: float
+
+
+async def _wait_for_task_deadline(
+    operation: Awaitable[_ExecutionOutcome],
+    *,
+    timeout_seconds: float,
+) -> _ExecutionOutcome:
+    """Map only an outer ``wait_for`` cancellation to the typed task deadline."""
+
+    async def guarded_operation() -> _ExecutionOutcome:
+        try:
+            return await operation
+        except asyncio.CancelledError:
+            raise
+        except BaseException as exc:
+            raise _OperationRaised(exc) from exc
+
+    try:
+        return await asyncio.wait_for(guarded_operation(), timeout=timeout_seconds)
+    except _OperationRaised as exc:
+        raise exc.error from exc
+    except TimeoutError as exc:
+        raise TaskDeadlineExhausted(timeout_seconds) from exc
 
 
 @dataclass(frozen=True, slots=True)
@@ -657,19 +717,25 @@ async def run_task(
     outcome: _ExecutionOutcome | None = None
     caught: BaseException | None = None
     try:
-        outcome = await _execute_physical_arm(
-            arm=arm,
-            model=model,
-            prompt=case.prompt,
-            world=world,
-            base_url=base_url,
-            api_key=api_key,
-            model_name=model_name,
-            disable_reasoning=disable_reasoning,
+        outcome = await _wait_for_task_deadline(
+            _execute_physical_arm(
+                arm=arm,
+                model=model,
+                prompt=case.prompt,
+                world=world,
+                base_url=base_url,
+                api_key=api_key,
+                model_name=model_name,
+                disable_reasoning=disable_reasoning,
+                # The outer host deadline is authoritative. Internal model and
+                # adapter timers get a small grace so they cannot race it and
+                # erase the distinction from an earlier transport timeout.
+                timeout_seconds=_inner_timeout_seconds(timeout_seconds),
+                max_requests=case.max_model_requests,
+                max_tool_calls=case.max_action_calls,
+                seed=case.fixture_seed,
+            ),
             timeout_seconds=timeout_seconds,
-            max_requests=case.max_model_requests,
-            max_tool_calls=case.max_action_calls,
-            seed=case.fixture_seed,
         )
     except Exception as exc:
         caught = exc
@@ -679,7 +745,10 @@ async def run_task(
         error = redact_text(f"{type(caught).__name__}: {caught}")
         infrastructure_error = _is_benchmark_infrastructure_exception(caught)
         protocol_status = classify_protocol_failure(caught)
-        if isinstance(caught, (TimeoutError, asyncio.TimeoutError)):
+        if isinstance(caught, TaskDeadlineExhausted):
+            execution_status = TaskExecutionStatus.SCORED
+            status = "task_deadline_exhausted"
+        elif isinstance(caught, (TimeoutError, asyncio.TimeoutError)):
             execution_status = TaskExecutionStatus.TIMEOUT
             status = "timeout"
         elif infrastructure_error:
@@ -735,7 +804,9 @@ async def run_task(
     if evaluation.status is not TaskExecutionStatus.SCORED:
         failure_class = evaluation.status.value
     elif arm_score is not None and not arm_score.strict_e2e:
-        if infrastructure_error:
+        if isinstance(caught, TaskDeadlineExhausted):
+            failure_class = "task_deadline_exhausted"
+        elif infrastructure_error:
             failure_class = "infrastructure_error"
         elif (
             isinstance(caught, UsageLimitExceeded)
@@ -1209,11 +1280,10 @@ async def run_benchmark_v2(args: argparse.Namespace) -> dict[str, Any]:
     reasoning_capability = _reasoning_capability(metadata_before)
     disable_reasoning = reasoning_capability["available"]
     base_settings = {**_pydantic_model_settings(disable_reasoning), "max_tokens": MAX_OUTPUT_TOKENS}
-    client = AsyncOpenAI(
+    client = _benchmark_openai_client(
         base_url=args.base_url,
         api_key=args.api_key,
-        timeout=args.timeout,
-        max_retries=TRANSPORT_RETRIES,
+        host_deadline_seconds=args.timeout,
     )
     provider = OpenAIProvider(openai_client=client)
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import subprocess
@@ -212,6 +213,34 @@ def test_tool_surface_describes_canonical_path_and_retry_contract() -> None:
     assert "Absolute and invented paths are invalid" in specs[1].description
     assert "retryable=true" in specs[3].description
     assert all(tool.trusted_output for tool in specs)
+
+
+async def test_tool_specs_use_async_handlers_without_changing_world_behavior() -> None:
+    case = AGENTICITY_CASES_V2[0]
+    replace_step = next(step for step in case.oracle_plan if step.tool == "replace_text")
+    operations = (
+        ("list_files", ListFilesV2Args(path=".")),
+        ("read_file", ReadFileV2Args(path=sorted(case.files)[0])),
+        ("search_files", SearchFilesV2Args(query="port", path=".")),
+        ("run_check", RunCheckV2Args(suite="all")),
+        ("replace_text", ReplaceTextV2Args.model_validate(replace_step.arguments)),
+    )
+
+    for name, arguments in operations:
+        direct_world = AgenticityWorldV2(case)
+        tool_world = AgenticityWorldV2(case)
+        spec = next(spec for spec in tool_world.tool_specs() if spec.name == name)
+
+        assert not inspect.iscoroutinefunction(getattr(tool_world, name))
+        assert inspect.iscoroutinefunction(spec.handler)
+
+        expected = getattr(direct_world, name)(arguments)
+        actual = await spec.invoke(arguments)
+
+        assert actual == expected
+        assert tool_world.files == direct_world.files
+        assert tool_world.state_hash == direct_world.state_hash
+        assert tool_world.calls == direct_world.calls
 
 
 def test_scorer_accepts_alternative_authoritative_evidence_not_used_by_oracle() -> None:

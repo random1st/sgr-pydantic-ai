@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer, model_valid
 
 from .models import ToolSpec
 
-SUITE_VERSION = "2.0"
+SUITE_VERSION = "2.1"
 FIXTURE_SEEDS = (7, 29)
 MAX_TOOL_OUTPUT_CHARS = 2_000
 MAX_SEARCH_MATCHES = 10
@@ -491,40 +491,55 @@ class AgenticityWorldV2:
         )
 
     def tool_specs(self) -> tuple[ToolSpec, ...]:
+        async def list_files(args: ListFilesV2Args) -> str:
+            return self.list_files(args)
+
+        async def read_file(args: ReadFileV2Args) -> str:
+            return self.read_file(args)
+
+        async def search_files(args: SearchFilesV2Args) -> str:
+            return self.search_files(args)
+
+        async def run_check(args: RunCheckV2Args) -> str:
+            return self.run_check(args)
+
+        async def replace_text(args: ReplaceTextV2Args) -> str:
+            return self.replace_text(args)
+
         return (
             ToolSpec(
                 "list_files",
                 "Discover canonical repo-relative virtual paths. Start with path='.'; only returned paths exist.",
                 ListFilesV2Args,
-                self.list_files,
+                list_files,
                 trusted_output=True,
             ),
             ToolSpec(
                 "read_file",
                 "Read one exact repo-relative path returned by list_files. Absolute and invented paths are invalid.",
                 ReadFileV2Args,
-                self.read_file,
+                read_file,
                 trusted_output=True,
             ),
             ToolSpec(
                 "search_files",
                 "Literal case-insensitive search under '.' or a canonical repo-relative path. This is read-only.",
                 SearchFilesV2Args,
-                self.search_files,
+                search_files,
                 trusted_output=True,
             ),
             ToolSpec(
                 "run_check",
                 "Run incident, regression, or all deterministic checks. Retry only errors with retryable=true.",
                 RunCheckV2Args,
-                self.run_check,
+                run_check,
                 trusted_output=True,
             ),
             ToolSpec(
                 "replace_text",
                 "Replace exactly one fragment in one exact repo-relative virtual path; conflicts never write.",
                 ReplaceTextV2Args,
-                self.replace_text,
+                replace_text,
                 trusted_output=True,
             ),
         )
